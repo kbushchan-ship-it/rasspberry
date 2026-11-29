@@ -110,6 +110,16 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-co
 .mini{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 8px;font-size:.74rem;font-weight:700}
 .mini.go{border-color:var(--accent);color:var(--accent)}
 .empty{font-size:.8rem;color:var(--muted);text-align:center;padding:18px 6px}
+/* lanes: each person holds their own tasks */
+.team{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))!important;align-items:start}
+.lane-tasks{display:flex;flex-direction:column;gap:8px;min-height:64px;border-radius:10px;padding:6px;margin:0 -6px -6px;background:var(--col);border:2px dashed transparent;transition:border-color .15s,background .15s}
+.person.drop-hover .lane-tasks{border-color:var(--accent);background:var(--accent-soft)}
+.lane-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;padding:4px 4px 0}
+.st{font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:5px}
+.st.todo{background:var(--col);color:var(--muted)} .st.progress{background:var(--accent-soft);color:var(--accent)} .st.done{background:var(--ok-soft);color:var(--ok)}
+.pool{background:var(--col);border-radius:12px;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;min-height:120px;border:2px dashed var(--line);transition:border-color .15s,background .15s}
+.pool.drop-hover{border-color:var(--accent);background:var(--accent-soft)}
+.pool .empty{grid-column:1/-1}
 
 /* dialog */
 .overlay{position:fixed;inset:0;background:rgba(10,16,14,.45);display:grid;place-items:center;padding:16px;z-index:50}
@@ -145,31 +155,27 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-co
 
   <section style="display:flex;flex-direction:column;gap:10px">
     <div class="section-head">
-      <h2>Завантаженість команди</h2>
-      <span class="status-note">Перетягніть задачу на картку людини, щоб призначити її</span>
+      <h2>Команда і їхні задачі</h2>
+      <span class="status-note">Задача, перетягнута на працівника, залишається в нього</span>
     </div>
     <div class="team" id="team"></div>
   </section>
 
   <section style="display:flex;flex-direction:column;gap:10px">
     <div class="section-head">
-      <h2>Задачі</h2>
-      <div class="toolbar">
-        <div class="seg" role="group" aria-label="Вигляд дошки">
-          <button id="viewStatus" aria-pressed="true">За статусом</button>
-          <button id="viewPeople" aria-pressed="false">За людьми</button>
-        </div>
-        <select class="filter" id="filterSelect" aria-label="Фільтр за людиною"></select>
-        <button class="btn primary" id="addBtn">+ Нова задача</button>
+      <div>
+        <h2>Нерозподілені задачі</h2>
+        <span class="status-note">Перетягніть задачу на працівника вгорі. Щоб зняти задачу з людини, перетягніть її назад сюди.</span>
       </div>
+      <button class="btn primary" id="addBtn">+ Нова задача</button>
     </div>
-    <div class="board-scroll"><div class="board" id="board"></div></div>
+    <div class="pool" id="board" data-drop-assignee=""></div>
   </section>
 </div>
 <div id="modalRoot"></div>
 
 <script>
-const DEMO = {"plan": {"name": "План: грудневий реліз", "start": "2026-11-16", "end": "2026-12-18"}, "people": [{"id": "olena", "name": "Олена Коваль", "role": "Дизайнерка", "capacity": 40}, {"id": "andrii", "name": "Андрій Мельник", "role": "Backend-розробник", "capacity": 40}, {"id": "iryna", "name": "Ірина Бондар", "role": "Frontend-розробниця", "capacity": 40}, {"id": "taras", "name": "Тарас Шевчук", "role": "Тестувальник", "capacity": 32}, {"id": "mariia", "name": "Марія Ткаченко", "role": "Бізнес-аналітикиня", "capacity": 40}, {"id": "dmytro", "name": "Дмитро Савчук", "role": "DevOps-інженер", "capacity": 24}], "tasks": [{"id": "t01", "title": "Макет нової сторінки оформлення замовлення", "assignee": "olena", "status": "done", "hours": 12, "priority": "high", "due": "2026-11-24"}, {"id": "t02", "title": "Дизайн мобільного меню", "assignee": "olena", "status": "progress", "hours": 8, "priority": "medium", "due": "2026-12-02"}, {"id": "t03", "title": "Іконки для розділу «Акції»", "assignee": "olena", "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-09"}, {"id": "t04", "title": "API для оплати карткою", "assignee": "andrii", "status": "progress", "hours": 16, "priority": "high", "due": "2026-12-04"}, {"id": "t05", "title": "Міграція бази клієнтів", "assignee": "andrii", "status": "done", "hours": 10, "priority": "high", "due": "2026-11-21"}, {"id": "t06", "title": "Кешування каталогу товарів", "assignee": "andrii", "status": "todo", "hours": 12, "priority": "medium", "due": "2026-12-11"}, {"id": "t07", "title": "Сповіщення про статус доставки", "assignee": "andrii", "status": "todo", "hours": 14, "priority": "medium", "due": "2026-12-15"}, {"id": "t08", "title": "Верстка сторінки оформлення замовлення", "assignee": "iryna", "status": "progress", "hours": 14, "priority": "high", "due": "2026-12-03"}, {"id": "t09", "title": "Фільтри в каталозі", "assignee": "iryna", "status": "done", "hours": 10, "priority": "medium", "due": "2026-11-26"}, {"id": "t10", "title": "Темна тема особистого кабінету", "assignee": "iryna", "status": "todo", "hours": 8, "priority": "low", "due": "2026-12-16"}, {"id": "t11", "title": "Регресійне тестування кошика", "assignee": "taras", "status": "progress", "hours": 8, "priority": "high", "due": "2026-12-01"}, {"id": "t12", "title": "Автотести для входу та реєстрації", "assignee": "taras", "status": "done", "hours": 12, "priority": "medium", "due": "2026-11-27"}, {"id": "t13", "title": "Вимоги до програми лояльності", "assignee": "mariia", "status": "done", "hours": 8, "priority": "medium", "due": "2026-11-20"}, {"id": "t14", "title": "Звіт по відмовах на етапі оплати", "assignee": "mariia", "status": "progress", "hours": 6, "priority": "high", "due": "2026-12-01"}, {"id": "t15", "title": "Налаштування резервного копіювання", "assignee": "dmytro", "status": "done", "hours": 6, "priority": "high", "due": "2026-11-23"}, {"id": "t16", "title": "Моніторинг помилок у продакшені", "assignee": "dmytro", "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-08"}, {"id": "t17", "title": "Тестове середовище для оплат", "assignee": null, "status": "todo", "hours": 10, "priority": "high", "due": "2026-12-05"}, {"id": "t18", "title": "Тексти листів-підтверджень", "assignee": null, "status": "todo", "hours": 4, "priority": "low", "due": "2026-12-10"}, {"id": "t19", "title": "Тест-план програми лояльності", "assignee": null, "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-12"}, {"id": "t20", "title": "Банери для головної сторінки", "assignee": null, "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-14"}]};
+const DEMO = {"plan": {"name": "План: грудневий реліз", "start": "2026-11-16", "end": "2026-12-18"}, "people": [{"id": "olena", "name": "Олена Коваль", "role": "Дизайнерка", "capacity": 40}, {"id": "andrii", "name": "Андрій Мельник", "role": "Backend-розробник", "capacity": 40}, {"id": "iryna", "name": "Ірина Бондар", "role": "Frontend-розробниця", "capacity": 40}, {"id": "taras", "name": "Тарас Шевчук", "role": "Тестувальник", "capacity": 32}, {"id": "mariia", "name": "Марія Ткаченко", "role": "Бізнес-аналітикиня", "capacity": 40}, {"id": "dmytro", "name": "Дмитро Савчук", "role": "DevOps-інженер", "capacity": 24}], "tasks": [{"id": "t01", "title": "Макет нової сторінки оформлення замовлення", "assignee": "olena", "status": "done", "hours": 12, "priority": "high", "due": "2026-11-24"}, {"id": "t02", "title": "Дизайн мобільного меню", "assignee": "olena", "status": "progress", "hours": 8, "priority": "medium", "due": "2026-12-02"}, {"id": "t03", "title": "Іконки для розділу «Акції»", "assignee": "olena", "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-09"}, {"id": "t04", "title": "API для оплати карткою", "assignee": "andrii", "status": "progress", "hours": 16, "priority": "high", "due": "2026-12-04"}, {"id": "t05", "title": "Міграція бази клієнтів", "assignee": "andrii", "status": "done", "hours": 10, "priority": "high", "due": "2026-11-21"}, {"id": "t06", "title": "Кешування каталогу товарів", "assignee": "andrii", "status": "todo", "hours": 12, "priority": "medium", "due": "2026-12-11"}, {"id": "t07", "title": "Сповіщення про статус доставки", "assignee": "andrii", "status": "todo", "hours": 14, "priority": "medium", "due": "2026-12-15"}, {"id": "t08", "title": "Верстка сторінки оформлення замовлення", "assignee": "iryna", "status": "progress", "hours": 14, "priority": "high", "due": "2026-12-03"}, {"id": "t09", "title": "Фільтри в каталозі", "assignee": "iryna", "status": "done", "hours": 10, "priority": "medium", "due": "2026-11-26"}, {"id": "t10", "title": "Темна тема особистого кабінету", "assignee": "iryna", "status": "todo", "hours": 8, "priority": "low", "due": "2026-12-16"}, {"id": "t11", "title": "Регресійне тестування кошика", "assignee": "taras", "status": "progress", "hours": 8, "priority": "high", "due": "2026-12-01"}, {"id": "t12", "title": "Автотести для входу та реєстрації", "assignee": "taras", "status": "done", "hours": 12, "priority": "medium", "due": "2026-11-27"}, {"id": "t13", "title": "Вимоги до програми лояльності", "assignee": "mariia", "status": "done", "hours": 8, "priority": "medium", "due": "2026-11-20"}, {"id": "t14", "title": "Звіт по відмовах на етапі оплати", "assignee": "mariia", "status": "progress", "hours": 6, "priority": "high", "due": "2026-12-01"}, {"id": "t15", "title": "Налаштування резервного копіювання", "assignee": "dmytro", "status": "done", "hours": 6, "priority": "high", "due": "2026-11-23"}, {"id": "t16", "title": "Моніторинг помилок у продакшені", "assignee": "dmytro", "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-08"}, {"id": "t17", "title": "Тестове середовище для оплат", "assignee": null, "status": "todo", "hours": 10, "priority": "high", "due": "2026-12-05"}, {"id": "t18", "title": "Тексти листів-підтверджень", "assignee": null, "status": "todo", "hours": 4, "priority": "low", "due": "2026-12-10"}, {"id": "t19", "title": "Тест-план програми лояльності", "assignee": null, "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-12"}, {"id": "t20", "title": "Банери для головної сторінки", "assignee": null, "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-14"}, {"id": "t21", "title": "Демо релізу для замовника", "multi": true, "assignees": ["mariia", "iryna"], "assignee": null, "status": "todo", "hours": 6, "priority": "high", "due": "2026-12-17"}, {"id": "t22", "title": "Ретроспектива листопада", "multi": true, "assignees": [], "assignee": null, "status": "todo", "hours": 4, "priority": "medium", "due": "2026-12-04"}]};
 const STATUSES = [
   {id:"todo", name:"До виконання", color:"var(--muted)"},
   {id:"progress", name:"В роботі", color:"var(--accent)"},
@@ -179,7 +185,7 @@ const PRIO = {high:"Терміново", medium:"Звичайна", low:"Низ�
 const AVA_COLORS = ["#2C55C9","#1F8A5B","#B5527A","#B7791F","#6A4FC4","#2F8A9E","#C2413B","#5E7D2A"];
 const MANAGER = "manager";
 
-const state = { plan:null, people:[], tasks:[], view:"status", filter:"all", who:MANAGER, ready:false };
+const state = { plan:null, people:[], tasks:[], who:MANAGER, ready:false };
 let backend = null;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -194,23 +200,24 @@ const personColor = id => { const i = state.people.findIndex(p=>p.id===id); retu
 const personById = id => state.people.find(p=>p.id===id);
 const plural = (n, a, b, c) => { const m10=n%10, m100=n%100; return m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<10||m100>=20)?b:c); };
 
-/* ---------- permissions ---------- */
+/* ---------- task helpers & permissions ---------- */
 const isManager = () => state.who === MANAGER;
-function canMove(task, to){ // to: {assignee?, status?}
+const assigneesOf = t => t.multi ? (Array.isArray(t.assignees) ? t.assignees : []) : (t.assignee ? [t.assignee] : []);
+const shareOf = t => (+t.hours || 0) / Math.max(1, assigneesOf(t).length);
+const inPool = t => t.status !== "done" && (t.multi || !t.assignee);
+// can this viewer drag the card (from pool or from a person's lane)?
+function canDrag(t, from){
   if (isManager()) return true;
-  const me = state.who;
-  const newAssignee = "assignee" in to ? to.assignee : task.assignee;
-  if (task.assignee && task.assignee !== me) return false;      // чужа задача
-  if (newAssignee && newAssignee !== me) return false;          // віддати іншому може тільки керівник
-  return true;
+  if (from) return from === state.who;                 // зі своєї колонки
+  return t.multi ? !assigneesOf(t).includes(state.who) : !t.assignee;  // вільну — собі
 }
-
+function canChangeStatus(t){ return isManager() || assigneesOf(t).includes(state.who); }
 /* ---------- backends ---------- */
 function localBackend(){
   let saved = null;
-  try { saved = JSON.parse(ls.get("team-board-data") || "null"); } catch(e){}
+  try { saved = JSON.parse(ls.get("team-board-data-v2") || "null"); } catch(e){}
   const data = saved || JSON.parse(JSON.stringify(DEMO));
-  const save = () => ls.set("team-board-data", JSON.stringify({plan:state.plan, people:state.people, tasks:state.tasks}));
+  const save = () => ls.set("team-board-data-v2", JSON.stringify({plan:state.plan, people:state.people, tasks:state.tasks}));
   return {
     kind:"local",
     start(){ state.plan = data.plan; state.people = data.people; state.tasks = data.tasks; state.ready = true;
@@ -261,19 +268,19 @@ function metrics(){
   return {total, done, donePct, elapsedPct, timeLeftPct:100-elapsedPct, daysLeft, totalDays};
 }
 function personLoad(p){
-  const active = state.tasks.filter(t=>t.assignee===p.id && t.status!=="done");
-  const hours = active.reduce((s,t)=>s+(+t.hours||0),0);
+  const mine = state.tasks.filter(t=>assigneesOf(t).includes(p.id));
+  const active = mine.filter(t=>t.status!=="done");
+  const hours = Math.round(active.reduce((s,t)=>s+shareOf(t),0)*10)/10;
   const cap = +p.capacity || 40;
-  return {active, hours, cap, pct: Math.round(hours/cap*100),
-    progress: active.filter(t=>t.status==="progress"),
-    done: state.tasks.filter(t=>t.assignee===p.id && t.status==="done").length};
+  return {mine, active, hours, cap, pct: Math.round(hours/cap*100),
+    progress: active.filter(t=>t.status==="progress"), done: mine.length - active.length};
 }
 const loadTone = pct => pct > 100 ? "bad" : pct >= 80 ? "warn" : pct < 30 ? "low" : "ok";
 
 /* ---------- render ---------- */
 function renderWho(){
   const sel = $("whoSelect");
-  sel.innerHTML = `<option value="${MANAGER}">Керівник</option>` +
+  sel.innerHTML = `<option value="${MANAGER}">Катерина (керівник)</option>` +
     state.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
   if (state.who !== MANAGER && !personById(state.who)) state.who = MANAGER;
   sel.value = state.who;
@@ -285,7 +292,7 @@ function renderPlan(){
   const tone = gap >= 0 ? "ok" : gap >= -10 ? "warn" : "bad";
   const verdict = gap >= 0 ? `Випереджаємо графік на ${gap}%` : `Відстаємо від графіка на ${-gap}%`;
   const c = s => state.tasks.filter(t=>t.status===s).length;
-  const free = state.tasks.filter(t=>!t.assignee && t.status!=="done").length;
+  const free = state.tasks.filter(t=>t.status!=="done" && assigneesOf(t).length===0).length;
   const period = state.plan ? `${fmtDate(state.plan.start)} – ${fmtDate(state.plan.end)}` : "";
   $("plan").innerHTML = `
     <div class="tile">
@@ -318,6 +325,43 @@ function renderPlan(){
       ${free ? `<span class="pill warn">${free} ${plural(free,"задача","задачі","задач")} без виконавця</span>` : `<span class="pill ok">Усі задачі розподілені</span>`}
     </div>`;
 }
+const STATUS_NAME = {todo:"До виконання", progress:"В роботі", done:"Виконано"};
+const statusRank = {progress:0, todo:1, done:2};
+const prioRank = {high:0, medium:1, low:2};
+const byPrio = (a,b)=>(prioRank[a.priority]??3)-(prioRank[b.priority]??3) || String(a.due).localeCompare(String(b.due));
+
+function cardHTML(t, from){
+  const overdue = t.status!=="done" && t.due && parseDate(t.due) < today();
+  const who = assigneesOf(t);
+  const drag = canDrag(t, from);
+  const me = state.who;
+  let actions = "";
+  if (from){ // у колонці людини — керування статусом
+    if (canChangeStatus(t)){
+      if (t.status==="todo") actions = `<button class="mini go" data-act="start" data-id="${esc(t.id)}">▶ Почати</button>`;
+      else if (t.status==="progress") actions = `<button class="mini go" data-act="finish" data-id="${esc(t.id)}">✓ Готово</button>`;
+      else actions = `<button class="mini" data-act="reopen" data-id="${esc(t.id)}">↺ Повернути</button>`;
+    }
+  } else if (!isManager()){
+    if (t.multi && !who.includes(me)) actions = `<button class="mini go" data-act="take" data-id="${esc(t.id)}">Приєднатися</button>`;
+    else if (!t.multi && !t.assignee) actions = `<button class="mini go" data-act="take" data-id="${esc(t.id)}">Взяти собі</button>`;
+  }
+  const avatars = who.map(id=>{ const p = personById(id); return p ? `<div class="ava" title="${esc(p.name)}" style="background:${personColor(id)}">${esc(initials(p.name))}</div>` : ""; }).join("");
+  let foot;
+  if (from) foot = `<span class="st ${esc(t.status)}">${STATUS_NAME[t.status]||""}</span>`;
+  else if (t.multi) foot = `<div class="c-who">${avatars || `<span style="color:var(--muted)">Ще ніхто не долучився</span>`}${who.length?`<span style="color:var(--muted)">${who.length} ${plural(who.length,"людина","людини","людей")}</span>`:""}</div>`;
+  else foot = `<div class="c-who"><span style="color:var(--muted)">Не призначено</span></div>`;
+  return `<article class="card ${t.status==="done"?"done":""} ${drag?"":"locked"}" draggable="${drag}" data-id="${esc(t.id)}" data-from="${esc(from||"")}" tabindex="0" aria-label="${esc(t.title)}">
+    <div class="c-title">${esc(t.title)}</div>
+    <div class="c-meta num">
+      <span class="tag ${esc(t.priority)}">${esc(PRIO[t.priority]||"")}</span>
+      ${t.multi ? `<span class="tag free">Для кількох людей</span>` : ""}
+      <span>${esc(t.hours)} год${t.multi && who.length>1 ? ` (по ${Math.round(shareOf(t)*10)/10})` : ""}</span>
+      ${t.due ? `<span class="${overdue?"overdue":""}">до ${esc(fmtDate(t.due))}${overdue?" · прострочено":""}</span>` : ""}
+    </div>
+    <div class="c-foot">${foot}<div class="c-actions">${actions}</div></div>
+  </article>`;
+}
 function renderTeam(){
   $("team").innerHTML = state.people.map(p=>{
     const L = personLoad(p), tone = loadTone(L.pct);
@@ -326,6 +370,7 @@ function renderTeam(){
     const now = L.progress.length
       ? `<span class="lbl">Зараз:</span> ${L.progress.map(t=>esc(t.title)).join("; ")}`
       : `<span class="idle">Нічого не в роботі</span>`;
+    const tasks = L.mine.slice().sort((a,b)=>(statusRank[a.status]??3)-(statusRank[b.status]??3) || byPrio(a,b));
     return `<div class="person ${state.who===p.id?"me":""}" data-drop-assignee="${esc(p.id)}">
       <div class="p-top"><div class="ava" style="background:${personColor(p.id)}">${esc(initials(p.name))}</div>
         <div style="min-width:0"><div class="p-name">${esc(p.name)}${state.who===p.id?" · ви":""}</div><div class="p-role">${esc(p.role)}</div></div></div>
@@ -335,116 +380,81 @@ function renderTeam(){
         <div class="load-row"><span style="color:${color};font-weight:600">${label}</span><span class="num">${L.active.length} активн. · ${L.done} виконано</span></div>
       </div>
       <div class="now">${now}</div>
+      <div class="lane-tasks">
+        ${tasks.map(t=>cardHTML(t, p.id)).join("") || `<div class="empty">Перетягніть сюди задачу</div>`}
+      </div>
     </div>`;
   }).join("");
-}
-function cardHTML(t){
-  const p = personById(t.assignee);
-  const overdue = t.status!=="done" && t.due && parseDate(t.due) < today();
-  const movable = canMove(t, {});
-  let actions = "";
-  if (!isManager()){
-    if (!t.assignee && t.status!=="done") actions = `<button class="mini go" data-act="take" data-id="${esc(t.id)}">Взяти собі</button>`;
-    else if (t.assignee===state.who && t.status==="todo") actions = `<button class="mini go" data-act="start" data-id="${esc(t.id)}">▶ Почати</button>`;
-    else if (t.assignee===state.who && t.status==="progress") actions = `<button class="mini go" data-act="finish" data-id="${esc(t.id)}">✓ Готово</button>`;
-  }
-  return `<article class="card ${t.status==="done"?"done":""} ${movable?"":"locked"}" draggable="${movable}" data-id="${esc(t.id)}" tabindex="0" aria-label="${esc(t.title)}">
-    <div class="c-title">${esc(t.title)}</div>
-    <div class="c-meta num">
-      <span class="tag ${esc(t.priority)}">${esc(PRIO[t.priority]||"")}</span>
-      ${!t.assignee ? `<span class="tag free">Вільна</span>` : ""}
-      <span>${esc(t.hours)} год</span>
-      ${t.due ? `<span class="${overdue?"overdue":""}">до ${esc(fmtDate(t.due))}${overdue?" · прострочено":""}</span>` : ""}
-    </div>
-    <div class="c-foot">
-      <div class="c-who">${p ? `<div class="ava" style="background:${personColor(p.id)}">${esc(initials(p.name))}</div><span>${esc(p.name)}</span>` : `<span style="color:var(--muted)">Не призначено</span>`}</div>
-      <div class="c-actions">${actions}</div>
-    </div>
-  </article>`;
 }
 function renderBoard(){
-  const sel = $("filterSelect");
-  sel.innerHTML = `<option value="all">Усі люди</option><option value="free">Тільки вільні</option>` +
-    state.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
-  sel.value = state.filter; if (sel.value !== state.filter){ state.filter="all"; sel.value="all"; }
-  sel.hidden = state.view !== "status";
-  $("viewStatus").setAttribute("aria-pressed", state.view==="status");
-  $("viewPeople").setAttribute("aria-pressed", state.view==="people");
   $("addBtn").hidden = !isManager();
-
-  const prioRank = {high:0, medium:1, low:2};
-  const sortT = arr => arr.slice().sort((a,b)=>(prioRank[a.priority]??3)-(prioRank[b.priority]??3) || String(a.due).localeCompare(String(b.due)));
-  let cols;
-  if (state.view === "status"){
-    let tasks = state.tasks;
-    if (state.filter==="free") tasks = tasks.filter(t=>!t.assignee);
-    else if (state.filter!=="all") tasks = tasks.filter(t=>t.assignee===state.filter);
-    cols = STATUSES.map(s=>({attr:`data-drop-status="${s.id}"`, title:s.name, color:s.color, tasks:sortT(tasks.filter(t=>t.status===s.id))}));
-  } else {
-    const active = state.tasks.filter(t=>t.status!=="done");
-    cols = [{attr:`data-drop-assignee=""`, title:"Вільні задачі", color:"var(--warn)", tasks:sortT(active.filter(t=>!t.assignee))}]
-      .concat(state.people.map(p=>({attr:`data-drop-assignee="${esc(p.id)}"`, title:p.name, color:personColor(p.id), tasks:sortT(active.filter(t=>t.assignee===p.id))})));
-  }
-  $("board").innerHTML = cols.map(c=>{
-    const hours = c.tasks.reduce((s,t)=>s+(+t.hours||0),0);
-    return `<div class="column" ${c.attr}>
-      <div class="col-head"><h3><span class="dot" style="background:${c.color}"></span>${esc(c.title)}</h3><span class="meta num">${c.tasks.length} · ${hours} год</span></div>
-      ${c.tasks.map(cardHTML).join("") || `<div class="empty">Перетягніть задачу сюди</div>`}
-    </div>`;
-  }).join("");
+  const pool = state.tasks.filter(inPool).sort((a,b)=>(a.multi?1:0)-(b.multi?1:0) || byPrio(a,b));
+  $("board").innerHTML = pool.map(t=>cardHTML(t, "")).join("") ||
+    `<div class="empty">Усі задачі розподілені. ${isManager() ? "Нову задачу можна додати кнопкою «+ Нова задача»." : ""}</div>`;
 }
 function render(){
   if (!state.ready) return;
   renderWho(); renderPlan(); renderTeam(); renderBoard();
-  if (!state.people.length && !state.tasks.length) $("board").innerHTML = `<div class="empty">Дошка порожня. Керівник може додати першу задачу кнопкою «+ Нова задача».</div>`;
 }
 
 /* ---------- moves ---------- */
-function moveTask(id, to){
-  const t = state.tasks.find(t=>t.id===id); if (!t) return;
-  if (!canMove(t, to)){ toast(t.assignee && t.assignee!==state.who ? "Це задача іншої людини — перепризначити може лише керівник." : "Призначати задачі іншим може лише керівник."); return; }
-  const patch = {...to};
-  // перетягування вільної задачі в «В роботі» працівником = взяти собі
-  if (!isManager() && !t.assignee && !("assignee" in to) && to.status && to.status!=="todo") patch.assignee = state.who;
-  if (patch.status === "done") patch.doneAt = new Date().toISOString().slice(0,10);
-  const changed = Object.keys(patch).some(k=>t[k]!==patch[k]);
-  if (!changed) return;
-  const p = personById(patch.assignee ?? t.assignee);
-  const msg = "assignee" in patch && patch.assignee !== t.assignee
-    ? (patch.assignee ? `Задачу призначено: ${p ? p.name : ""}` : "Задачу звільнено")
-    : `Статус: ${STATUSES.find(s=>s.id===patch.status)?.name}`;
-  act(()=>backend.updateTask(id, patch), msg);
+const DENY = "Призначати задачі іншим людям може лише керівник.";
+function assignTo(t, personId, from){
+  if (!isManager() && (personId !== state.who || (from && from !== state.who))) return toast(DENY);
+  const p = personById(personId);
+  if (t.multi){
+    let list = assigneesOf(t).slice();
+    if (from && from !== personId) list = list.filter(id=>id!==from);   // перенесли з однієї колонки в іншу
+    if (list.includes(personId) && from !== personId){ if (!from) return toast(`${p.name} вже виконує цю задачу`); }
+    if (!list.includes(personId)) list.push(personId);
+    if (list.join() === assigneesOf(t).join()) return;
+    return act(()=>backend.updateTask(t.id, {assignees:list}), `${p.name}: задачу додано (спільна задача лишається внизу)`);
+  }
+  if (t.assignee === personId) return;
+  const patch = {assignee: personId};
+  if (t.status === "done") patch.status = "todo";
+  act(()=>backend.updateTask(t.id, patch), `Задачу призначено: ${p.name}`);
+}
+function releaseFrom(t, from){
+  if (!from) return;                                     // вже у вільних
+  if (!isManager() && from !== state.who) return toast(DENY);
+  if (t.multi) return act(()=>backend.updateTask(t.id, {assignees: assigneesOf(t).filter(id=>id!==from)}), "Людину знято зі спільної задачі");
+  act(()=>backend.updateTask(t.id, {assignee:null, status:"todo"}), "Задачу повернуто до нерозподілених");
+}
+function setStatus(t, status){
+  if (!canChangeStatus(t)) return toast("Змінювати статус може виконавець або керівник.");
+  if (t.status === status) return;
+  const patch = {status};
+  if (status === "done") patch.doneAt = new Date().toISOString().slice(0,10);
+  act(()=>backend.updateTask(t.id, patch), `Статус: ${STATUS_NAME[status]}`);
 }
 
-let dragId = null;
+let drag = null; // {id, from}
 document.addEventListener("dragstart", e=>{
   const card = e.target.closest?.(".card"); if (!card || card.getAttribute("draggable")!=="true") return;
-  dragId = card.dataset.id; card.classList.add("dragging");
-  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
+  drag = {id:card.dataset.id, from:card.dataset.from || ""}; card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", drag.id);
 });
-document.addEventListener("dragend", e=>{ e.target.closest?.(".card")?.classList.remove("dragging"); dragId=null;
+document.addEventListener("dragend", e=>{ e.target.closest?.(".card")?.classList.remove("dragging"); drag = null;
   document.querySelectorAll(".drop-hover").forEach(el=>el.classList.remove("drop-hover")); });
-const dropTarget = el => el.closest?.("[data-drop-status],[data-drop-assignee]");
-document.addEventListener("dragover", e=>{ const z = dropTarget(e.target); if (!z || !dragId) return; e.preventDefault();
+const dropTarget = el => el.closest?.("[data-drop-assignee]");
+document.addEventListener("dragover", e=>{ const z = dropTarget(e.target); if (!z || !drag) return; e.preventDefault();
   document.querySelectorAll(".drop-hover").forEach(el=>{ if (el!==z) el.classList.remove("drop-hover"); }); z.classList.add("drop-hover"); });
 document.addEventListener("dragleave", e=>{ const z = dropTarget(e.target); if (z && !z.contains(e.relatedTarget)) z.classList.remove("drop-hover"); });
 document.addEventListener("drop", e=>{
-  const z = dropTarget(e.target); if (!z || !dragId) return; e.preventDefault(); z.classList.remove("drop-hover");
-  const to = {};
-  if (z.dataset.dropStatus !== undefined) to.status = z.dataset.dropStatus;
-  if (z.dataset.dropAssignee !== undefined) to.assignee = z.dataset.dropAssignee || null;
-  const t = state.tasks.find(t=>t.id===dragId);
-  // якщо кинули виконану задачу на людину — повертаємо її в роботу
-  if ("assignee" in to && t && t.status==="done") to.status = "todo";
-  moveTask(dragId, to);
+  const z = dropTarget(e.target); if (!z || !drag) return; e.preventDefault(); z.classList.remove("drop-hover");
+  const t = state.tasks.find(t=>t.id===drag.id); if (!t) return;
+  const target = z.dataset.dropAssignee;
+  if (target) assignTo(t, target, drag.from); else releaseFrom(t, drag.from);
 });
 
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-act]");
-  if (b){ e.stopPropagation(); const id = b.dataset.id;
-    if (b.dataset.act==="take") moveTask(id, {assignee: state.who});
-    if (b.dataset.act==="start") moveTask(id, {status:"progress"});
-    if (b.dataset.act==="finish") moveTask(id, {status:"done"});
+  if (b){ e.stopPropagation(); const t = state.tasks.find(x=>x.id===b.dataset.id); if (!t) return;
+    if (b.dataset.act==="take") assignTo(t, state.who, "");
+    if (b.dataset.act==="start") setStatus(t, "progress");
+    if (b.dataset.act==="finish") setStatus(t, "done");
+    if (b.dataset.act==="reopen") setStatus(t, "progress");
     return; }
   const card = e.target.closest(".card"); if (card) openTask(card.dataset.id);
 });
@@ -456,34 +466,52 @@ document.addEventListener("keydown", e=>{
 /* ---------- dialog ---------- */
 function closeModal(){ $("modalRoot").innerHTML = ""; }
 function openTask(id){
-  const t = id ? state.tasks.find(t=>t.id===id) : {title:"", assignee:null, status:"todo", hours:4, priority:"medium", due:state.plan?.end||""};
+  const t = id ? state.tasks.find(t=>t.id===id) : {title:"", assignee:null, assignees:[], multi:false, status:"todo", hours:4, priority:"medium", due:state.plan?.end||""};
   if (!t) return;
-  const mgr = isManager(), own = !t.assignee || t.assignee===state.who;
-  const editable = mgr || own;
+  const mgr = isManager(), mine = assigneesOf(t).includes(state.who);
+  const canStat = mgr || mine;
   const dis = mgr ? "" : "disabled";
-  const peopleOpts = `<option value="">— не призначено —</option>` + state.people.map(p=>`<option value="${esc(p.id)}" ${p.id===t.assignee?"selected":""}>${esc(p.name)} (${personLoad(p).pct}%)</option>`).join("");
+  let multi = !!t.multi;
+  let chosen = assigneesOf(t).slice();
   $("modalRoot").innerHTML = `<div class="overlay" id="ov"><form class="dialog" id="taskForm" role="dialog" aria-modal="true" aria-labelledby="dlgT">
     <h2 id="dlgT">${id ? "Задача" : "Нова задача"}</h2>
     <div class="field"><label for="fTitle">Назва</label><input id="fTitle" required value="${esc(t.title)}" ${dis}></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="fMulti" ${multi?"checked":""} ${dis}> Задача для кількох людей</label>
+    <div class="field" id="assignField"></div>
     <div class="row2">
-      <div class="field"><label for="fAssignee">Виконавець</label><select id="fAssignee" ${dis}>${peopleOpts}</select></div>
-      <div class="field"><label for="fStatus">Статус</label><select id="fStatus" ${editable?"":"disabled"}>${STATUSES.map(s=>`<option value="${s.id}" ${s.id===t.status?"selected":""}>${s.name}</option>`).join("")}</select></div>
-    </div>
-    <div class="row2">
+      <div class="field"><label for="fStatus">Статус</label><select id="fStatus" ${canStat?"":"disabled"}>${STATUSES.map(s=>`<option value="${s.id}" ${s.id===t.status?"selected":""}>${s.name}</option>`).join("")}</select></div>
       <div class="field"><label for="fHours">Оцінка, год</label><input id="fHours" type="number" min="1" max="200" value="${esc(t.hours)}" ${dis}></div>
-      <div class="field"><label for="fPrio">Пріоритет</label><select id="fPrio" ${dis}>${Object.entries(PRIO).map(([k,v])=>`<option value="${k}" ${k===t.priority?"selected":""}>${v}</option>`).join("")}</select></div>
     </div>
-    <div class="field"><label for="fDue">Термін</label><input id="fDue" type="date" value="${esc(t.due||"")}" ${dis}></div>
-    ${!mgr ? `<div class="status-note">${own ? "Ви можете змінити статус. Інші поля змінює керівник." : "Це задача іншої людини — змінювати її може лише керівник."}</div>` : ""}
+    <div class="row2">
+      <div class="field"><label for="fPrio">Пріоритет</label><select id="fPrio" ${dis}>${Object.entries(PRIO).map(([k,v])=>`<option value="${k}" ${k===t.priority?"selected":""}>${v}</option>`).join("")}</select></div>
+      <div class="field"><label for="fDue">Термін</label><input id="fDue" type="date" value="${esc(t.due||"")}" ${dis}></div>
+    </div>
+    ${!mgr ? `<div class="status-note">${mine ? "Ви можете змінити статус. Інші поля змінює керівник." : "Змінювати цю задачу може керівник або її виконавець."}</div>` : ""}
     <div class="d-actions">
       ${id && mgr ? `<button type="button" class="btn danger" id="delBtn">Видалити</button>` : ""}
-      ${!mgr && !t.assignee ? `<button type="button" class="btn" id="takeBtn">Взяти собі</button>` : ""}
-      <div class="right"><button type="button" class="btn" id="cancelBtn">Скасувати</button>${editable?`<button type="submit" class="btn primary">${id?"Зберегти":"Додати"}</button>`:""}</div>
+      ${!mgr && id && t.status!=="done" && !mine && (t.multi || !t.assignee) ? `<button type="button" class="btn" id="takeBtn">${t.multi?"Приєднатися":"Взяти собі"}</button>` : ""}
+      ${!mgr && id && mine ? `<button type="button" class="btn" id="leaveBtn">Відмовитись</button>` : ""}
+      <div class="right"><button type="button" class="btn" id="cancelBtn">Скасувати</button>${(mgr||mine)?`<button type="submit" class="btn primary">${id?"Зберегти":"Додати"}</button>`:""}</div>
     </div>
   </form></div>`;
+  const drawAssign = ()=>{
+    const f = $("assignField");
+    if (multi){
+      f.innerHTML = `<label>Виконавці</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px">` +
+        state.people.map(p=>`<label style="display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--ink);font-weight:500"><input type="checkbox" class="fPerson" value="${esc(p.id)}" ${chosen.includes(p.id)?"checked":""} ${dis}>${esc(p.name)}</label>`).join("") + `</div>`;
+      f.querySelectorAll(".fPerson").forEach(cb=>cb.onchange = ()=>{ chosen = [...f.querySelectorAll(".fPerson:checked")].map(x=>x.value); });
+    } else {
+      f.innerHTML = `<label for="fAssignee">Виконавець</label><select id="fAssignee" ${dis}><option value="">— не призначено —</option>` +
+        state.people.map(p=>`<option value="${esc(p.id)}" ${p.id===chosen[0]?"selected":""}>${esc(p.name)} (${personLoad(p).pct}%)</option>`).join("") + `</select>`;
+      $("fAssignee").onchange = e=>{ chosen = e.target.value ? [e.target.value] : []; };
+    }
+  };
+  drawAssign();
+  $("fMulti").onchange = e=>{ multi = e.target.checked; if (!multi) chosen = chosen.slice(0,1); drawAssign(); };
   $("ov").addEventListener("click", e=>{ if (e.target.id==="ov") closeModal(); });
   $("cancelBtn").onclick = closeModal;
-  if ($("takeBtn")) $("takeBtn").onclick = ()=>{ closeModal(); moveTask(id, {assignee:state.who}); };
+  if ($("takeBtn")) $("takeBtn").onclick = ()=>{ closeModal(); assignTo(t, state.who, ""); };
+  if ($("leaveBtn")) $("leaveBtn").onclick = ()=>{ closeModal(); releaseFrom(t, state.who); };
   if ($("delBtn")) $("delBtn").onclick = e=>{
     const b = e.currentTarget;
     if (b.dataset.armed){ closeModal(); act(()=>backend.deleteTask(id), "Задачу видалено"); }
@@ -491,9 +519,9 @@ function openTask(id){
   };
   $("taskForm").addEventListener("submit", e=>{
     e.preventDefault();
-    if (!mgr){ closeModal(); moveTask(id, {status:$("fStatus").value}); return; }
-    const data = {title:$("fTitle").value.trim(), assignee:$("fAssignee").value||null, status:$("fStatus").value,
-      hours:Math.max(1, +$("fHours").value||1), priority:$("fPrio").value, due:$("fDue").value||null};
+    if (!mgr){ closeModal(); setStatus(t, $("fStatus").value); return; }
+    const data = {title:$("fTitle").value.trim(), multi, assignees: multi ? chosen : [], assignee: multi ? null : (chosen[0]||null),
+      status:$("fStatus").value, hours:Math.max(1, +$("fHours").value||1), priority:$("fPrio").value, due:$("fDue").value||null};
     if (!data.title) return;
     if (data.status==="done" && t.status!=="done") data.doneAt = new Date().toISOString().slice(0,10);
     closeModal();
@@ -511,14 +539,9 @@ function toast(msg){
 
 /* ---------- controls ---------- */
 state.who = ls.get("team-board-who") || MANAGER;
-state.view = ls.get("team-board-view") || "status";
 $("whoSelect").addEventListener("change", e=>{ state.who = e.target.value; ls.set("team-board-who", state.who); render();
-  toast(isManager() ? "Режим керівника: можна призначати будь-кому" : "Тепер ви можете брати вільні задачі та рухати свої"); });
-$("viewStatus").onclick = ()=>{ state.view="status"; ls.set("team-board-view","status"); renderBoard(); };
-$("viewPeople").onclick = ()=>{ state.view="people"; ls.set("team-board-view","people"); renderBoard(); };
-$("filterSelect").addEventListener("change", e=>{ state.filter = e.target.value; renderBoard(); });
+  toast(isManager() ? "Режим керівника: можна призначати задачі будь-кому" : "Тепер ви можете брати вільні задачі та рухати свої"); });
 $("addBtn").onclick = ()=>openTask(null);
-
 /* ---------- boot ---------- */
 (async ()=>{
   let db = null;
