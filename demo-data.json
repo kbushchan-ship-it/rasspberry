@@ -1,0 +1,33 @@
+{
+  "plan": {"name": "План: грудневий реліз", "start": "2026-11-16", "end": "2026-12-18"},
+  "people": [
+    {"id": "olena", "name": "Олена Коваль", "role": "Дизайнерка", "capacity": 40},
+    {"id": "andrii", "name": "Андрій Мельник", "role": "Backend-розробник", "capacity": 40},
+    {"id": "iryna", "name": "Ірина Бондар", "role": "Frontend-розробниця", "capacity": 40},
+    {"id": "taras", "name": "Тарас Шевчук", "role": "Тестувальник", "capacity": 32},
+    {"id": "mariia", "name": "Марія Ткаченко", "role": "Бізнес-аналітикиня", "capacity": 40},
+    {"id": "dmytro", "name": "Дмитро Савчук", "role": "DevOps-інженер", "capacity": 24}
+  ],
+  "tasks": [
+    {"id": "t01", "title": "Макет нової сторінки оформлення замовлення", "assignee": "olena", "status": "done", "hours": 12, "priority": "high", "due": "2026-11-24"},
+    {"id": "t02", "title": "Дизайн мобільного меню", "assignee": "olena", "status": "progress", "hours": 8, "priority": "medium", "due": "2026-12-02"},
+    {"id": "t03", "title": "Іконки для розділу «Акції»", "assignee": "olena", "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-09"},
+    {"id": "t04", "title": "API для оплати карткою", "assignee": "andrii", "status": "progress", "hours": 16, "priority": "high", "due": "2026-12-04"},
+    {"id": "t05", "title": "Міграція бази клієнтів", "assignee": "andrii", "status": "done", "hours": 10, "priority": "high", "due": "2026-11-21"},
+    {"id": "t06", "title": "Кешування каталогу товарів", "assignee": "andrii", "status": "todo", "hours": 12, "priority": "medium", "due": "2026-12-11"},
+    {"id": "t07", "title": "Сповіщення про статус доставки", "assignee": "andrii", "status": "todo", "hours": 14, "priority": "medium", "due": "2026-12-15"},
+    {"id": "t08", "title": "Верстка сторінки оформлення замовлення", "assignee": "iryna", "status": "progress", "hours": 14, "priority": "high", "due": "2026-12-03"},
+    {"id": "t09", "title": "Фільтри в каталозі", "assignee": "iryna", "status": "done", "hours": 10, "priority": "medium", "due": "2026-11-26"},
+    {"id": "t10", "title": "Темна тема особистого кабінету", "assignee": "iryna", "status": "todo", "hours": 8, "priority": "low", "due": "2026-12-16"},
+    {"id": "t11", "title": "Регресійне тестування кошика", "assignee": "taras", "status": "progress", "hours": 8, "priority": "high", "due": "2026-12-01"},
+    {"id": "t12", "title": "Автотести для входу та реєстрації", "assignee": "taras", "status": "done", "hours": 12, "priority": "medium", "due": "2026-11-27"},
+    {"id": "t13", "title": "Вимоги до програми лояльності", "assignee": "mariia", "status": "done", "hours": 8, "priority": "medium", "due": "2026-11-20"},
+    {"id": "t14", "title": "Звіт по відмовах на етапі оплати", "assignee": "mariia", "status": "progress", "hours": 6, "priority": "high", "due": "2026-12-01"},
+    {"id": "t15", "title": "Налаштування резервного копіювання", "assignee": "dmytro", "status": "done", "hours": 6, "priority": "high", "due": "2026-11-23"},
+    {"id": "t16", "title": "Моніторинг помилок у продакшені", "assignee": "dmytro", "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-08"},
+    {"id": "t17", "title": "Тестове середовище для оплат", "assignee": null, "status": "todo", "hours": 10, "priority": "high", "due": "2026-12-05"},
+    {"id": "t18", "title": "Тексти листів-підтверджень", "assignee": null, "status": "todo", "hours": 4, "priority": "low", "due": "2026-12-10"},
+    {"id": "t19", "title": "Тест-план програми лояльності", "assignee": null, "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-12"},
+    {"id": "t20", "title": "Банери для головної сторінки", "assignee": null, "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-14"}
+  ]
+}

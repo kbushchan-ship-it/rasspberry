@@ -1,0 +1,529 @@
+<title>Пульт команди</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: control-room page — plan gauge + team load strip on top, a two-view task board below. */
+:root{
+  --bg:#F3F5F4; --panel:#FFFFFF; --ink:#16201D; --muted:#5E6B67; --line:#DCE2DF;
+  --accent:#2C55C9; --accent-soft:#E4EAFB;
+  --ok:#1F8A5B; --ok-soft:#DDF2E7; --warn:#B7791F; --warn-soft:#FBEFD9; --bad:#C2413B; --bad-soft:#FBE3E1;
+  --col:#E9EDEB; --shadow:0 1px 2px rgba(22,32,29,.06),0 4px 14px rgba(22,32,29,.06);
+  --f-display:"Unbounded",system-ui,sans-serif; --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101614; --panel:#18201D; --ink:#E6ECE9; --muted:#97A49F; --line:#2A3431;
+  --accent:#7C9BF5; --accent-soft:#1E2A47;
+  --ok:#4CC58C; --ok-soft:#173226; --warn:#E3A94B; --warn-soft:#3A2D16; --bad:#F07A73; --bad-soft:#3E1E1C;
+  --col:#141B18; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101614; --panel:#18201D; --ink:#E6ECE9; --muted:#97A49F; --line:#2A3431;
+  --accent:#7C9BF5; --accent-soft:#1E2A47;
+  --ok:#4CC58C; --ok-soft:#173226; --warn:#E3A94B; --warn-soft:#3A2D16; --bad:#F07A73; --bad-soft:#3E1E1C;
+  --col:#141B18; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--f-display);font-weight:700;margin:0;text-wrap:balance}
+h1{font-size:1.45rem;letter-spacing:-.01em}
+h2{font-size:.95rem;font-weight:500}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.who{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px}
+.who label{color:var(--muted);font-size:.85rem}
+.who select{border:0;background:var(--accent-soft);color:var(--accent);font-weight:700;border-radius:7px;padding:6px 8px}
+.status-note{font-size:.8rem;color:var(--muted)}
+
+/* plan */
+.plan{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.big{font-family:var(--f-display);font-size:2rem;font-weight:700;line-height:1}
+.big small{font-size:.9rem;font-weight:500;color:var(--muted)}
+.dual{position:relative;height:14px;border-radius:7px;background:var(--col);overflow:hidden}
+.dual .done{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:7px}
+.dual .time{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:99px;width:fit-content}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.counts{display:flex;gap:14px;flex-wrap:wrap}
+.counts div{display:flex;flex-direction:column}
+.counts b{font-family:var(--f-display);font-size:1.3rem}
+.counts span{font-size:.78rem;color:var(--muted)}
+
+/* team */
+.section-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px}
+.person{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:border-color .15s}
+.person.me{border-color:var(--accent)}
+.person.drop-hover{border-color:var(--accent);background:var(--accent-soft)}
+.p-top{display:flex;gap:10px;align-items:center}
+.ava{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.8rem;color:#fff}
+.p-name{font-weight:700;line-height:1.2}
+.p-role{font-size:.8rem;color:var(--muted)}
+.load-row{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--col);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:4px}
+.now{font-size:.82rem;min-height:2.4em}
+.now .lbl{color:var(--muted)}
+.now .idle{color:var(--warn);font-weight:600}
+
+/* board */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--col);border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:7px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 12px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0D1424}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#0D1424}}
+.filter{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 10px}
+.board-scroll{overflow-x:auto;padding-bottom:6px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;min-width:min-content}
+.column{background:var(--col);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:180px;border:2px dashed transparent;transition:border-color .15s,background .15s}
+.column.drop-hover{border-color:var(--accent);background:var(--accent-soft)}
+.col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 4px}
+.col-head h3{margin:0;font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:7px}
+.col-head .dot{width:9px;height:9px;border-radius:50%}
+.col-head .meta{font-size:.78rem;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--shadow);cursor:grab;position:relative}
+.card.locked{cursor:default}
+.card.dragging{opacity:.45}
+.card.done .c-title{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.c-title{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.c-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.76rem;color:var(--muted)}
+.tag{padding:1px 7px;border-radius:5px;font-weight:700;font-size:.72rem}
+.tag.high{background:var(--bad-soft);color:var(--bad)} .tag.medium{background:var(--warn-soft);color:var(--warn)} .tag.low{background:var(--col);color:var(--muted)}
+.tag.free{background:var(--accent-soft);color:var(--accent)}
+.overdue{color:var(--bad);font-weight:700}
+.c-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.c-who{display:flex;align-items:center;gap:6px;font-size:.78rem;min-width:0}
+.c-who .ava{width:22px;height:22px;font-size:.6rem}
+.c-who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-actions{display:flex;gap:4px;flex:none}
+.mini{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 8px;font-size:.74rem;font-weight:700}
+.mini.go{border-color:var(--accent);color:var(--accent)}
+.empty{font-size:.8rem;color:var(--muted);text-align:center;padding:18px 6px}
+
+/* dialog */
+.overlay{position:fixed;inset:0;background:rgba(10,16,14,.45);display:grid;place-items:center;padding:16px;z-index:50}
+.dialog{background:var(--panel);border-radius:14px;padding:20px;width:min(460px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.78rem;color:var(--muted);font-weight:600}
+.field input,.field select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:4px}
+.d-actions .right{display:flex;gap:8px;margin-left:auto}
+.btn.danger{color:var(--bad);border-color:var(--bad-soft)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:60;max-width:calc(100% - 32px);text-align:center}
+
+@media (max-width:900px){.plan{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.plan{grid-template-columns:1fr}.row2{grid-template-columns:1fr}h1{font-size:1.2rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" id="planName">План</div>
+      <h1>Пульт команди</h1>
+      <div class="status-note" id="syncNote">Завантажую дані…</div>
+    </div>
+    <div class="who">
+      <label for="whoSelect">Я —</label>
+      <select id="whoSelect"></select>
+    </div>
+  </header>
+
+  <section class="plan" id="plan" aria-label="Виконання плану"></section>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <div class="section-head">
+      <h2>Завантаженість команди</h2>
+      <span class="status-note">Перетягніть задачу на картку людини, щоб призначити її</span>
+    </div>
+    <div class="team" id="team"></div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <div class="section-head">
+      <h2>Задачі</h2>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Вигляд дошки">
+          <button id="viewStatus" aria-pressed="true">За статусом</button>
+          <button id="viewPeople" aria-pressed="false">За людьми</button>
+        </div>
+        <select class="filter" id="filterSelect" aria-label="Фільтр за людиною"></select>
+        <button class="btn primary" id="addBtn">+ Нова задача</button>
+      </div>
+    </div>
+    <div class="board-scroll"><div class="board" id="board"></div></div>
+  </section>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+const DEMO = {"plan": {"name": "План: грудневий реліз", "start": "2026-11-16", "end": "2026-12-18"}, "people": [{"id": "olena", "name": "Олена Коваль", "role": "Дизайнерка", "capacity": 40}, {"id": "andrii", "name": "Андрій Мельник", "role": "Backend-розробник", "capacity": 40}, {"id": "iryna", "name": "Ірина Бондар", "role": "Frontend-розробниця", "capacity": 40}, {"id": "taras", "name": "Тарас Шевчук", "role": "Тестувальник", "capacity": 32}, {"id": "mariia", "name": "Марія Ткаченко", "role": "Бізнес-аналітикиня", "capacity": 40}, {"id": "dmytro", "name": "Дмитро Савчук", "role": "DevOps-інженер", "capacity": 24}], "tasks": [{"id": "t01", "title": "Макет нової сторінки оформлення замовлення", "assignee": "olena", "status": "done", "hours": 12, "priority": "high", "due": "2026-11-24"}, {"id": "t02", "title": "Дизайн мобільного меню", "assignee": "olena", "status": "progress", "hours": 8, "priority": "medium", "due": "2026-12-02"}, {"id": "t03", "title": "Іконки для розділу «Акції»", "assignee": "olena", "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-09"}, {"id": "t04", "title": "API для оплати карткою", "assignee": "andrii", "status": "progress", "hours": 16, "priority": "high", "due": "2026-12-04"}, {"id": "t05", "title": "Міграція бази клієнтів", "assignee": "andrii", "status": "done", "hours": 10, "priority": "high", "due": "2026-11-21"}, {"id": "t06", "title": "Кешування каталогу товарів", "assignee": "andrii", "status": "todo", "hours": 12, "priority": "medium", "due": "2026-12-11"}, {"id": "t07", "title": "Сповіщення про статус доставки", "assignee": "andrii", "status": "todo", "hours": 14, "priority": "medium", "due": "2026-12-15"}, {"id": "t08", "title": "Верстка сторінки оформлення замовлення", "assignee": "iryna", "status": "progress", "hours": 14, "priority": "high", "due": "2026-12-03"}, {"id": "t09", "title": "Фільтри в каталозі", "assignee": "iryna", "status": "done", "hours": 10, "priority": "medium", "due": "2026-11-26"}, {"id": "t10", "title": "Темна тема особистого кабінету", "assignee": "iryna", "status": "todo", "hours": 8, "priority": "low", "due": "2026-12-16"}, {"id": "t11", "title": "Регресійне тестування кошика", "assignee": "taras", "status": "progress", "hours": 8, "priority": "high", "due": "2026-12-01"}, {"id": "t12", "title": "Автотести для входу та реєстрації", "assignee": "taras", "status": "done", "hours": 12, "priority": "medium", "due": "2026-11-27"}, {"id": "t13", "title": "Вимоги до програми лояльності", "assignee": "mariia", "status": "done", "hours": 8, "priority": "medium", "due": "2026-11-20"}, {"id": "t14", "title": "Звіт по відмовах на етапі оплати", "assignee": "mariia", "status": "progress", "hours": 6, "priority": "high", "due": "2026-12-01"}, {"id": "t15", "title": "Налаштування резервного копіювання", "assignee": "dmytro", "status": "done", "hours": 6, "priority": "high", "due": "2026-11-23"}, {"id": "t16", "title": "Моніторинг помилок у продакшені", "assignee": "dmytro", "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-08"}, {"id": "t17", "title": "Тестове середовище для оплат", "assignee": null, "status": "todo", "hours": 10, "priority": "high", "due": "2026-12-05"}, {"id": "t18", "title": "Тексти листів-підтверджень", "assignee": null, "status": "todo", "hours": 4, "priority": "low", "due": "2026-12-10"}, {"id": "t19", "title": "Тест-план програми лояльності", "assignee": null, "status": "todo", "hours": 8, "priority": "medium", "due": "2026-12-12"}, {"id": "t20", "title": "Банери для головної сторінки", "assignee": null, "status": "todo", "hours": 6, "priority": "low", "due": "2026-12-14"}]};
+const STATUSES = [
+  {id:"todo", name:"До виконання", color:"var(--muted)"},
+  {id:"progress", name:"В роботі", color:"var(--accent)"},
+  {id:"done", name:"Виконано", color:"var(--ok)"}
+];
+const PRIO = {high:"Терміново", medium:"Звичайна", low:"Низька"};
+const AVA_COLORS = ["#2C55C9","#1F8A5B","#B5527A","#B7791F","#6A4FC4","#2F8A9E","#C2413B","#5E7D2A"];
+const MANAGER = "manager";
+
+const state = { plan:null, people:[], tasks:[], view:"status", filter:"all", who:MANAGER, ready:false };
+let backend = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
+const $ = id => document.getElementById(id);
+const DAY = 864e5;
+const parseDate = s => { const [y,m,d] = String(s).split("-").map(Number); return new Date(y, m-1, d); };
+const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const fmtDate = s => s ? parseDate(s).toLocaleDateString("uk-UA",{day:"numeric",month:"short"}) : "";
+const initials = n => String(n||"?").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+const personColor = id => { const i = state.people.findIndex(p=>p.id===id); return AVA_COLORS[(i<0?0:i) % AVA_COLORS.length]; };
+const personById = id => state.people.find(p=>p.id===id);
+const plural = (n, a, b, c) => { const m10=n%10, m100=n%100; return m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<10||m100>=20)?b:c); };
+
+/* ---------- permissions ---------- */
+const isManager = () => state.who === MANAGER;
+function canMove(task, to){ // to: {assignee?, status?}
+  if (isManager()) return true;
+  const me = state.who;
+  const newAssignee = "assignee" in to ? to.assignee : task.assignee;
+  if (task.assignee && task.assignee !== me) return false;      // чужа задача
+  if (newAssignee && newAssignee !== me) return false;          // віддати іншому може тільки керівник
+  return true;
+}
+
+/* ---------- backends ---------- */
+function localBackend(){
+  let saved = null;
+  try { saved = JSON.parse(ls.get("team-board-data") || "null"); } catch(e){}
+  const data = saved || JSON.parse(JSON.stringify(DEMO));
+  const save = () => ls.set("team-board-data", JSON.stringify({plan:state.plan, people:state.people, tasks:state.tasks}));
+  return {
+    kind:"local",
+    start(){ state.plan = data.plan; state.people = data.people; state.tasks = data.tasks; state.ready = true;
+      $("syncNote").textContent = "Локальний режим: зміни зберігаються лише в цьому браузері."; render(); },
+    async updateTask(id, patch){ const t = state.tasks.find(t=>t.id===id); Object.assign(t, patch); save(); render(); },
+    async addTask(t){ t.id = "t" + Date.now().toString(36); state.tasks.push(t); save(); render(); },
+    async deleteTask(id){ state.tasks = state.tasks.filter(t=>t.id!==id); save(); render(); }
+  };
+}
+function dbBackend(db){
+  const got = {tasks:false, people:false, plan:false};
+  let timer;
+  const settle = (key, fromCache) => { if (!fromCache) got[key] = true;
+    if (got.tasks && got.people && got.plan){ clearTimeout(timer); $("syncNote").textContent = "Спільна дошка: зміни бачать усі в реальному часі."; }
+    state.ready = true; render(); };
+  const fail = e => { clearTimeout(timer); $("syncNote").textContent = "Не вдалося отримати дані (" + e.code + "). Оновіть сторінку пізніше."; };
+  return {
+    kind:"db",
+    start(){
+      timer = setTimeout(()=>{ $("syncNote").textContent = "Дані ще не завантажились — перевірте з’єднання."; }, 10000);
+      db.collection("tasks").onSnapshot(s => { state.tasks = s.docs.map(d => ({...d.data(), id:d.id})); settle("tasks", s.metadata.fromCache); }, fail);
+      db.collection("people").onSnapshot(s => { state.people = s.docs.map(d => ({...d.data(), id:d.id})).sort((a,b)=>(a.order??0)-(b.order??0)); settle("people", s.metadata.fromCache); }, fail);
+      db.doc("meta/plan").onSnapshot(s => { state.plan = s.exists ? s.data() : null; settle("plan", s.metadata.fromCache); }, fail);
+    },
+    async updateTask(id, patch){ await db.doc("tasks/"+id).update({...patch, updatedAt:new Date().toISOString()}); },
+    async addTask(t){ await db.collection("tasks").add({...t, createdAt:new Date().toISOString()}); },
+    async deleteTask(id){ await db.doc("tasks/"+id).delete(); }
+  };
+}
+async function act(fn, okMsg){
+  try { await fn(); if (okMsg) toast(okMsg); }
+  catch(e){ toast(e && e.code === "invalid_argument" ? "Немає прав змінювати дошку." : "Не вдалося зберегти. Спробуйте ще раз."); }
+}
+
+/* ---------- metrics ---------- */
+function metrics(){
+  const total = state.tasks.reduce((s,t)=>s+(+t.hours||0),0);
+  const done = state.tasks.filter(t=>t.status==="done").reduce((s,t)=>s+(+t.hours||0),0);
+  const donePct = total ? Math.round(done/total*100) : 0;
+  let elapsedPct = 0, daysLeft = 0, totalDays = 0;
+  if (state.plan){
+    const s = parseDate(state.plan.start), e = parseDate(state.plan.end), n = today();
+    totalDays = Math.max(1, Math.round((e-s)/DAY) + 1);
+    const passed = Math.min(totalDays, Math.max(0, Math.round((n-s)/DAY)));
+    daysLeft = totalDays - passed;
+    elapsedPct = Math.round(passed/totalDays*100);
+  }
+  return {total, done, donePct, elapsedPct, timeLeftPct:100-elapsedPct, daysLeft, totalDays};
+}
+function personLoad(p){
+  const active = state.tasks.filter(t=>t.assignee===p.id && t.status!=="done");
+  const hours = active.reduce((s,t)=>s+(+t.hours||0),0);
+  const cap = +p.capacity || 40;
+  return {active, hours, cap, pct: Math.round(hours/cap*100),
+    progress: active.filter(t=>t.status==="progress"),
+    done: state.tasks.filter(t=>t.assignee===p.id && t.status==="done").length};
+}
+const loadTone = pct => pct > 100 ? "bad" : pct >= 80 ? "warn" : pct < 30 ? "low" : "ok";
+
+/* ---------- render ---------- */
+function renderWho(){
+  const sel = $("whoSelect");
+  sel.innerHTML = `<option value="${MANAGER}">Керівник</option>` +
+    state.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  if (state.who !== MANAGER && !personById(state.who)) state.who = MANAGER;
+  sel.value = state.who;
+}
+function renderPlan(){
+  const m = metrics();
+  $("planName").textContent = state.plan?.name || "План не задано";
+  const gap = m.donePct - m.elapsedPct;
+  const tone = gap >= 0 ? "ok" : gap >= -10 ? "warn" : "bad";
+  const verdict = gap >= 0 ? `Випереджаємо графік на ${gap}%` : `Відстаємо від графіка на ${-gap}%`;
+  const c = s => state.tasks.filter(t=>t.status===s).length;
+  const free = state.tasks.filter(t=>!t.assignee && t.status!=="done").length;
+  const period = state.plan ? `${fmtDate(state.plan.start)} – ${fmtDate(state.plan.end)}` : "";
+  $("plan").innerHTML = `
+    <div class="tile">
+      <span class="eyebrow">Виконання плану</span>
+      <div class="big num">${m.donePct}%<small> виконано</small></div>
+      <div class="dual" role="img" aria-label="Виконано ${m.donePct}%, минуло часу ${m.elapsedPct}%">
+        <div class="done" style="width:${m.donePct}%"></div>
+        <div class="time" style="left:calc(${m.elapsedPct}% - 1px)"></div>
+      </div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Виконано робіт</span><span><i style="background:var(--ink);width:3px"></i>Сьогодні: минуло ${m.elapsedPct}% часу</span></div>
+      <span class="pill ${tone}">${verdict}</span>
+    </div>
+    <div class="tile">
+      <span class="eyebrow">Залишилось часу</span>
+      <div class="big num">${m.timeLeftPct}%</div>
+      <div class="status-note num">${m.daysLeft} ${plural(m.daysLeft,"день","дні","днів")} з ${m.totalDays} · ${esc(period)}</div>
+    </div>
+    <div class="tile">
+      <span class="eyebrow">Залишилось роботи</span>
+      <div class="big num">${100-m.donePct}%</div>
+      <div class="status-note num">${m.total-m.done} год з ${m.total} год</div>
+    </div>
+    <div class="tile">
+      <span class="eyebrow">Задачі</span>
+      <div class="counts num">
+        <div><b>${c("done")}</b><span>виконано</span></div>
+        <div><b>${c("progress")}</b><span>в роботі</span></div>
+        <div><b>${c("todo")}</b><span>чекають</span></div>
+      </div>
+      ${free ? `<span class="pill warn">${free} ${plural(free,"задача","задачі","задач")} без виконавця</span>` : `<span class="pill ok">Усі задачі розподілені</span>`}
+    </div>`;
+}
+function renderTeam(){
+  $("team").innerHTML = state.people.map(p=>{
+    const L = personLoad(p), tone = loadTone(L.pct);
+    const color = {bad:"var(--bad)", warn:"var(--warn)", ok:"var(--ok)", low:"var(--accent)"}[tone];
+    const label = {bad:"Перевантаження", warn:"Майже повне", ok:"Нормально", low:"Є вільний час"}[tone];
+    const now = L.progress.length
+      ? `<span class="lbl">Зараз:</span> ${L.progress.map(t=>esc(t.title)).join("; ")}`
+      : `<span class="idle">Нічого не в роботі</span>`;
+    return `<div class="person ${state.who===p.id?"me":""}" data-drop-assignee="${esc(p.id)}">
+      <div class="p-top"><div class="ava" style="background:${personColor(p.id)}">${esc(initials(p.name))}</div>
+        <div style="min-width:0"><div class="p-name">${esc(p.name)}${state.who===p.id?" · ви":""}</div><div class="p-role">${esc(p.role)}</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div class="load-row num"><span>${L.hours} / ${L.cap} год на тиждень</span><b style="color:${color}">${L.pct}%</b></div>
+        <div class="bar"><span style="width:${Math.min(100,L.pct)}%;background:${color}"></span></div>
+        <div class="load-row"><span style="color:${color};font-weight:600">${label}</span><span class="num">${L.active.length} активн. · ${L.done} виконано</span></div>
+      </div>
+      <div class="now">${now}</div>
+    </div>`;
+  }).join("");
+}
+function cardHTML(t){
+  const p = personById(t.assignee);
+  const overdue = t.status!=="done" && t.due && parseDate(t.due) < today();
+  const movable = canMove(t, {});
+  let actions = "";
+  if (!isManager()){
+    if (!t.assignee && t.status!=="done") actions = `<button class="mini go" data-act="take" data-id="${esc(t.id)}">Взяти собі</button>`;
+    else if (t.assignee===state.who && t.status==="todo") actions = `<button class="mini go" data-act="start" data-id="${esc(t.id)}">▶ Почати</button>`;
+    else if (t.assignee===state.who && t.status==="progress") actions = `<button class="mini go" data-act="finish" data-id="${esc(t.id)}">✓ Готово</button>`;
+  }
+  return `<article class="card ${t.status==="done"?"done":""} ${movable?"":"locked"}" draggable="${movable}" data-id="${esc(t.id)}" tabindex="0" aria-label="${esc(t.title)}">
+    <div class="c-title">${esc(t.title)}</div>
+    <div class="c-meta num">
+      <span class="tag ${esc(t.priority)}">${esc(PRIO[t.priority]||"")}</span>
+      ${!t.assignee ? `<span class="tag free">Вільна</span>` : ""}
+      <span>${esc(t.hours)} год</span>
+      ${t.due ? `<span class="${overdue?"overdue":""}">до ${esc(fmtDate(t.due))}${overdue?" · прострочено":""}</span>` : ""}
+    </div>
+    <div class="c-foot">
+      <div class="c-who">${p ? `<div class="ava" style="background:${personColor(p.id)}">${esc(initials(p.name))}</div><span>${esc(p.name)}</span>` : `<span style="color:var(--muted)">Не призначено</span>`}</div>
+      <div class="c-actions">${actions}</div>
+    </div>
+  </article>`;
+}
+function renderBoard(){
+  const sel = $("filterSelect");
+  sel.innerHTML = `<option value="all">Усі люди</option><option value="free">Тільки вільні</option>` +
+    state.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  sel.value = state.filter; if (sel.value !== state.filter){ state.filter="all"; sel.value="all"; }
+  sel.hidden = state.view !== "status";
+  $("viewStatus").setAttribute("aria-pressed", state.view==="status");
+  $("viewPeople").setAttribute("aria-pressed", state.view==="people");
+  $("addBtn").hidden = !isManager();
+
+  const prioRank = {high:0, medium:1, low:2};
+  const sortT = arr => arr.slice().sort((a,b)=>(prioRank[a.priority]??3)-(prioRank[b.priority]??3) || String(a.due).localeCompare(String(b.due)));
+  let cols;
+  if (state.view === "status"){
+    let tasks = state.tasks;
+    if (state.filter==="free") tasks = tasks.filter(t=>!t.assignee);
+    else if (state.filter!=="all") tasks = tasks.filter(t=>t.assignee===state.filter);
+    cols = STATUSES.map(s=>({attr:`data-drop-status="${s.id}"`, title:s.name, color:s.color, tasks:sortT(tasks.filter(t=>t.status===s.id))}));
+  } else {
+    const active = state.tasks.filter(t=>t.status!=="done");
+    cols = [{attr:`data-drop-assignee=""`, title:"Вільні задачі", color:"var(--warn)", tasks:sortT(active.filter(t=>!t.assignee))}]
+      .concat(state.people.map(p=>({attr:`data-drop-assignee="${esc(p.id)}"`, title:p.name, color:personColor(p.id), tasks:sortT(active.filter(t=>t.assignee===p.id))})));
+  }
+  $("board").innerHTML = cols.map(c=>{
+    const hours = c.tasks.reduce((s,t)=>s+(+t.hours||0),0);
+    return `<div class="column" ${c.attr}>
+      <div class="col-head"><h3><span class="dot" style="background:${c.color}"></span>${esc(c.title)}</h3><span class="meta num">${c.tasks.length} · ${hours} год</span></div>
+      ${c.tasks.map(cardHTML).join("") || `<div class="empty">Перетягніть задачу сюди</div>`}
+    </div>`;
+  }).join("");
+}
+function render(){
+  if (!state.ready) return;
+  renderWho(); renderPlan(); renderTeam(); renderBoard();
+  if (!state.people.length && !state.tasks.length) $("board").innerHTML = `<div class="empty">Дошка порожня. Керівник може додати першу задачу кнопкою «+ Нова задача».</div>`;
+}
+
+/* ---------- moves ---------- */
+function moveTask(id, to){
+  const t = state.tasks.find(t=>t.id===id); if (!t) return;
+  if (!canMove(t, to)){ toast(t.assignee && t.assignee!==state.who ? "Це задача іншої людини — перепризначити може лише керівник." : "Призначати задачі іншим може лише керівник."); return; }
+  const patch = {...to};
+  // перетягування вільної задачі в «В роботі» працівником = взяти собі
+  if (!isManager() && !t.assignee && !("assignee" in to) && to.status && to.status!=="todo") patch.assignee = state.who;
+  if (patch.status === "done") patch.doneAt = new Date().toISOString().slice(0,10);
+  const changed = Object.keys(patch).some(k=>t[k]!==patch[k]);
+  if (!changed) return;
+  const p = personById(patch.assignee ?? t.assignee);
+  const msg = "assignee" in patch && patch.assignee !== t.assignee
+    ? (patch.assignee ? `Задачу призначено: ${p ? p.name : ""}` : "Задачу звільнено")
+    : `Статус: ${STATUSES.find(s=>s.id===patch.status)?.name}`;
+  act(()=>backend.updateTask(id, patch), msg);
+}
+
+let dragId = null;
+document.addEventListener("dragstart", e=>{
+  const card = e.target.closest?.(".card"); if (!card || card.getAttribute("draggable")!=="true") return;
+  dragId = card.dataset.id; card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
+});
+document.addEventListener("dragend", e=>{ e.target.closest?.(".card")?.classList.remove("dragging"); dragId=null;
+  document.querySelectorAll(".drop-hover").forEach(el=>el.classList.remove("drop-hover")); });
+const dropTarget = el => el.closest?.("[data-drop-status],[data-drop-assignee]");
+document.addEventListener("dragover", e=>{ const z = dropTarget(e.target); if (!z || !dragId) return; e.preventDefault();
+  document.querySelectorAll(".drop-hover").forEach(el=>{ if (el!==z) el.classList.remove("drop-hover"); }); z.classList.add("drop-hover"); });
+document.addEventListener("dragleave", e=>{ const z = dropTarget(e.target); if (z && !z.contains(e.relatedTarget)) z.classList.remove("drop-hover"); });
+document.addEventListener("drop", e=>{
+  const z = dropTarget(e.target); if (!z || !dragId) return; e.preventDefault(); z.classList.remove("drop-hover");
+  const to = {};
+  if (z.dataset.dropStatus !== undefined) to.status = z.dataset.dropStatus;
+  if (z.dataset.dropAssignee !== undefined) to.assignee = z.dataset.dropAssignee || null;
+  const t = state.tasks.find(t=>t.id===dragId);
+  // якщо кинули виконану задачу на людину — повертаємо її в роботу
+  if ("assignee" in to && t && t.status==="done") to.status = "todo";
+  moveTask(dragId, to);
+});
+
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]");
+  if (b){ e.stopPropagation(); const id = b.dataset.id;
+    if (b.dataset.act==="take") moveTask(id, {assignee: state.who});
+    if (b.dataset.act==="start") moveTask(id, {status:"progress"});
+    if (b.dataset.act==="finish") moveTask(id, {status:"done"});
+    return; }
+  const card = e.target.closest(".card"); if (card) openTask(card.dataset.id);
+});
+document.addEventListener("keydown", e=>{
+  if (e.key==="Escape") closeModal();
+  if (e.key==="Enter" && e.target.classList?.contains("card")) openTask(e.target.dataset.id);
+});
+
+/* ---------- dialog ---------- */
+function closeModal(){ $("modalRoot").innerHTML = ""; }
+function openTask(id){
+  const t = id ? state.tasks.find(t=>t.id===id) : {title:"", assignee:null, status:"todo", hours:4, priority:"medium", due:state.plan?.end||""};
+  if (!t) return;
+  const mgr = isManager(), own = !t.assignee || t.assignee===state.who;
+  const editable = mgr || own;
+  const dis = mgr ? "" : "disabled";
+  const peopleOpts = `<option value="">— не призначено —</option>` + state.people.map(p=>`<option value="${esc(p.id)}" ${p.id===t.assignee?"selected":""}>${esc(p.name)} (${personLoad(p).pct}%)</option>`).join("");
+  $("modalRoot").innerHTML = `<div class="overlay" id="ov"><form class="dialog" id="taskForm" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h2 id="dlgT">${id ? "Задача" : "Нова задача"}</h2>
+    <div class="field"><label for="fTitle">Назва</label><input id="fTitle" required value="${esc(t.title)}" ${dis}></div>
+    <div class="row2">
+      <div class="field"><label for="fAssignee">Виконавець</label><select id="fAssignee" ${dis}>${peopleOpts}</select></div>
+      <div class="field"><label for="fStatus">Статус</label><select id="fStatus" ${editable?"":"disabled"}>${STATUSES.map(s=>`<option value="${s.id}" ${s.id===t.status?"selected":""}>${s.name}</option>`).join("")}</select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="fHours">Оцінка, год</label><input id="fHours" type="number" min="1" max="200" value="${esc(t.hours)}" ${dis}></div>
+      <div class="field"><label for="fPrio">Пріоритет</label><select id="fPrio" ${dis}>${Object.entries(PRIO).map(([k,v])=>`<option value="${k}" ${k===t.priority?"selected":""}>${v}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><label for="fDue">Термін</label><input id="fDue" type="date" value="${esc(t.due||"")}" ${dis}></div>
+    ${!mgr ? `<div class="status-note">${own ? "Ви можете змінити статус. Інші поля змінює керівник." : "Це задача іншої людини — змінювати її може лише керівник."}</div>` : ""}
+    <div class="d-actions">
+      ${id && mgr ? `<button type="button" class="btn danger" id="delBtn">Видалити</button>` : ""}
+      ${!mgr && !t.assignee ? `<button type="button" class="btn" id="takeBtn">Взяти собі</button>` : ""}
+      <div class="right"><button type="button" class="btn" id="cancelBtn">Скасувати</button>${editable?`<button type="submit" class="btn primary">${id?"Зберегти":"Додати"}</button>`:""}</div>
+    </div>
+  </form></div>`;
+  $("ov").addEventListener("click", e=>{ if (e.target.id==="ov") closeModal(); });
+  $("cancelBtn").onclick = closeModal;
+  if ($("takeBtn")) $("takeBtn").onclick = ()=>{ closeModal(); moveTask(id, {assignee:state.who}); };
+  if ($("delBtn")) $("delBtn").onclick = e=>{
+    const b = e.currentTarget;
+    if (b.dataset.armed){ closeModal(); act(()=>backend.deleteTask(id), "Задачу видалено"); }
+    else { b.dataset.armed = "1"; b.textContent = "Точно видалити?"; }
+  };
+  $("taskForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    if (!mgr){ closeModal(); moveTask(id, {status:$("fStatus").value}); return; }
+    const data = {title:$("fTitle").value.trim(), assignee:$("fAssignee").value||null, status:$("fStatus").value,
+      hours:Math.max(1, +$("fHours").value||1), priority:$("fPrio").value, due:$("fDue").value||null};
+    if (!data.title) return;
+    if (data.status==="done" && t.status!=="done") data.doneAt = new Date().toISOString().slice(0,10);
+    closeModal();
+    act(()=> id ? backend.updateTask(id, data) : backend.addTask(data), id ? "Збережено" : "Задачу додано");
+  });
+  setTimeout(()=>{ (mgr ? $("fTitle") : $("fStatus")).focus(); }, 0);
+}
+
+let toastTimer;
+function toast(msg){
+  document.querySelector(".toast")?.remove();
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role","status"); el.textContent = msg;
+  document.body.appendChild(el); clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.remove(), 2600);
+}
+
+/* ---------- controls ---------- */
+state.who = ls.get("team-board-who") || MANAGER;
+state.view = ls.get("team-board-view") || "status";
+$("whoSelect").addEventListener("change", e=>{ state.who = e.target.value; ls.set("team-board-who", state.who); render();
+  toast(isManager() ? "Режим керівника: можна призначати будь-кому" : "Тепер ви можете брати вільні задачі та рухати свої"); });
+$("viewStatus").onclick = ()=>{ state.view="status"; ls.set("team-board-view","status"); renderBoard(); };
+$("viewPeople").onclick = ()=>{ state.view="people"; ls.set("team-board-view","people"); renderBoard(); };
+$("filterSelect").addEventListener("change", e=>{ state.filter = e.target.value; renderBoard(); });
+$("addBtn").onclick = ()=>openTask(null);
+
+/* ---------- boot ---------- */
+(async ()=>{
+  let db = null;
+  if (window.claude?.use){ try { db = await window.claude.use("db"); } catch(e){ db = null; } }
+  backend = db ? dbBackend(db) : localBackend();
+  backend.start();
+})();
+</script>
